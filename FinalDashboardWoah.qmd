@@ -1,0 +1,299 @@
+---
+title: "Government Use of AI"
+author: "Lea Chuang, Joanna Loo, Kaitlyn Thomas, Alison Young"
+format: 
+  dashboard:
+    theme: simplex
+    embed-resources: true
+---
+
+# Introduction 
+
+## Column 1
+### 1.1: Providing Topical Overview
+**Topical Overview** \
+
+Our data studies the development and use of artificial intelligence within federal government agencies, specifically the Department of Agriculture and the Department of Transportation. We have three questions about our joined dataset. Our first question is how each agency compared in the amount of its AI use, and how many projects are pre-deployed versus deployed. Our second question is what the most common use of AI is in each agency. Our third question is which agency has been using AI for the most time. The links to our datasets are https://catalog.data.gov/dataset/department-of-agriculture-inventory-of-artificial-intelligence-use-cases?from_hint=eyJxIjoiQWkiLCJzb3J0IjoicmVsZXZhbmNlIn0%3D (agriculture) and https://catalog.data.gov/dataset/department-of-transportation-inventory-of-artificial-intelligence-use-cases?from_hint=eyJxIjoiZG90IHN1cGVyIGFpIiwic29ydCI6InJlbGV2YW5jZSJ9 (transportation). 
+
+As students, we see AI in every facet of daily life. This caused us to wonder how it was being used in the government, as we each personally disapprove of AI. With how polarizing generative AI has become, we found this to be an important topic not just for students, but everybody. We believe that the American people should be conscious of the government’s AI use, as it impacts all Americans, regardless of whether or not they support it. About half of the American public is concerned about AI use, with only 10% feeling that their excitement outweighs their concern. https://www.pewresearch.org/short-reads/2026/03/12/key-findings-about-how-americans-view-artificial-intelligence/. Alongside this, 72% of American adults have used one or more major AI tools, with 27% using it daily https://sci.rutgers.edu/news/americans-use-artificial-intelligence-they-dont-want-it-charge. For some AI is a cause for concern, for others, it is a tool they use every day. We believe that both groups of these people, and anyone who falls in between, deserves to and should be informed about the government’s AI use. This study has grown our own understanding of how AI use and the government intersect.
+
+Ethics play a strong part in why we chose this topic to begin with. As people who are generally against the use of generative AI, that was a subject that quickly came to mind for this assignment. As we were looking through potential datasets, we found one about the Department of Transportation’s use of AI. The concept of AI use in the government caught our attention, as we were curious what they may be using it for. When we found the Department of Agriculture dataset, we were able to finalize our decision on our topic. This being said, there is more to consider ethically than our choice. We have no qualms about utilizing the publicly available information about the government; if anything, we would prefer that this information be more easily accessible to the public. As previously stated, we believe that it is important for the people to be informed about their government’s actions. If we did not know how to code, we would not know any of this information. We believe that it should be in a form digestible by the public.
+
+
+### 1.2: Providing Data Context
+**Data Context** \
+
+The agriculture dataset is from Data.gov. The link to the dataset is here: https://catalog.data.gov/dataset/department-of-agriculture-inventory-of-artificial-intelligence-use-cases?from_hint=eyJxIjoiQWkiLCJzb3J0IjoicmVsZXZhbmNlIn0%3D and the link to the USDA landing page is here: https://www.usda.gov/si 
+
+  This dataset measures the United States Department of Agriculture’s use of artificial intelligence, or as they call it, super intelligence. It represents projects, their stage of development, which of their agencies is involved, and more. There are 88 records of the USDA’s use of artificial intelligence in the data. The dataset was first published December 16, 2024, and was last updated October 20, 2026. The population here is the United States Department of Agriculture, and this helps us better understand how artificial intelligence has been used in this agency. A limitation of the data is that it only looks at one agency. This means that our end product will only look at two agencies, leaving many unexamined. 
+
+
+
+The transportation dataset is from Data.gov. The link to the dataset is here: https://catalog.data.gov/dataset/department-of-transportation-inventory-of-artificial-intelligence-use-cases?from_hint=eyJxIjoiZG90IHN1cGVyIGFpIiwic29ydCI6InJlbGV2YW5jZSJ9 and the link to the Department of Transportation Super Intelligence Activities page is here: https://www.transportation.gov/SI 
+
+  This dataset measures the United States Department of Transportation's use of artificial/super intelligence. It measures the use, department, development stage, impact, training, and more of artificial intelligence from the USDOT. There are 59 records in the dataset. The dataset was created October 24, 2022, and was last updated October 22, 2026. The population here is the United States Department of Transportation, and this helps us to understand how they have curated AI tools to assist their work. A limitation of the data is once again that it is only one department. In an ideal world, we could compare every agency’s AI use to get a fuller picture of how the federal government is utilizing super intelligence. This was also a dataset with many n/as and empty columns, so it required a lot of cleaning.
+
+
+```{r}
+# code wrangling and joins + loading libraries 
+library("dplyr")
+library("stringr")
+library("ggplot2")
+
+
+ai_inventory <- read.csv("ai_inventory.csv")
+transportation_df <- read.csv("transportation.csv")
+```
+
+# AI use between Agencies
+## Column 1
+```{r}
+transportation_df <-
+  transportation_df |>
+  select(Use.Case.Identifier, Use.Case.Name, Agency, Bureau, Email.Address, Public.Reporting.Indicator, 
+         Development.Stage, High.Impact.Indicator, Use.Case.Topic.Area, SI.Classification, Problem.Description,
+         Benefit.Description, Output.Description, Operation.Date, Contractor.Indicator, Vendor.Name, ATO.Indicator,
+         Training.Data.Description, PIA.URL, Demographic.Variable.Description, Custom.Code.Indicator)
+
+ai_stages_df <-
+  ai_inventory |>
+  mutate(
+    ai.development.stage = case_when(
+      Current.stage.of.development == "Stage 1 - Initiation (The use case's intended purpose and high-level requirements are documented)" | Current.stage.of.development == "Stage 2 - Development and Acquisition (AI use case is currently under development with the necessary IT tools and data infrastructure having been provisioned)" ~ "Pre-deployment",
+      Current.stage.of.development == "Stage 3 - Implementation (Use case is currently undergoing functionality and security testing)" | Current.stage.of.development == "Stage 4 - Operation and Maintenance (Use case is integrated into agency operations, and is being monitored for performance)" | Current.stage.of.development == "Stage 5 - Retired (Use case has been retired or is in the process of being retired)" ~ "Deployed"
+    )    
+  )
+
+transportation_df <-
+  transportation_df |>
+  mutate(
+    dataframe = case_when(
+      str_detect(Use.Case.Identifier, "DOT") == TRUE ~ "transportation"
+      
+    )
+  )
+transportation_df <-
+  transportation_df |>
+  mutate(
+    ai.development.stage = Development.Stage
+  )
+
+ai_stages_df<-
+  ai_stages_df|>
+  mutate(
+    new_date = as.Date(Date.Initiated)
+  )
+
+transportation_df<-
+  transportation_df|>
+   mutate(
+    clean_date = as.Date(Operation.Date, format = "%Y %b %d")
+  )
+
+ai_stages_df <-
+  ai_stages_df |>
+  mutate(
+    dataframe = case_when(
+      str_detect(Use.Case.ID.Name, "USDA") == TRUE ~ "agriculture"
+    )
+  )
+
+separated_ai_transportation_joined_df <- bind_rows(ai_stages_df, transportation_df)
+
+separated_unfiltered_graph_ai_transportation_joined_df <-
+  separated_ai_transportation_joined_df |>
+  group_by(ai.development.stage) |>
+  summarize(
+    number_deploy_status = sum(ai.development.stage == "Deployed" | ai.development.stage == "Pre-deployment"),
+    dataframe = dataframe
+  )
+
+separated_ai_transportation_joined_df <-
+  separated_ai_transportation_joined_df |>
+  select(-Public.facing.service.in.HISP, -If.yes.to.supporting.a.HISP..which.one., 
+         -PIA.URL, -Custom.Code.Indicator, -ATO.Indicator)
+
+agriculture_sum<-
+  ai_inventory|>
+  nrow()
+
+transportation_sum<-
+  transportation_df|>
+  nrow()
+
+ag_predeployed<-
+  separated_unfiltered_graph_ai_transportation_joined_df|>
+  filter(	dataframe =="agriculture",ai.development.stage =="Pre-deployment")|>
+  nrow()
+
+ag_deployed<-
+  separated_unfiltered_graph_ai_transportation_joined_df|>
+  filter(	dataframe =="agriculture",ai.development.stage =="Deployed")|>
+  nrow()
+
+trans_predeployed<-
+  separated_unfiltered_graph_ai_transportation_joined_df|>
+  filter(	dataframe =="transportation",ai.development.stage =="Pre-deployment")|>
+  nrow()
+
+trans_deployed<-
+  separated_unfiltered_graph_ai_transportation_joined_df|>
+  filter(	dataframe =="transportation",ai.development.stage =="Deployed")|>
+  nrow()
+
+
+ggplot(data = separated_unfiltered_graph_ai_transportation_joined_df) +
+  geom_bar(
+    mapping = aes(
+      x = dataframe,
+      fill=ai.development.stage
+      )
+  ) +
+  labs(
+    title = "Number of Government AI projects from each Department ('Pre-Deployed' vs 'Deployed' )",
+    x = "Department", 
+    y = "Amount",
+    fill = "AI Development Stage")
+```
+**Comparing the U.S. Department of Agriculture and the U.S. Department of Transportation, which has used more AI in their projects? How many of these projects are in the pre-deployment stage vs. deployed stage?** \
+
+To answer this question, we took the number of rows from each of the data frames and counted each as one use of AI. The Department of Agriculture used AI `r agriculture_sum` times which is larger than the Department of Transportation who used AI `r transportation_sum` times. In the USDA projects, `r ag_predeployed` projects are pre-deployed, and `r ag_deployed` are deployed. In the USDOT projects, `r trans_predeployed` projects are pre-deployed and `r trans_deployed` are deployed.
+
+
+# Most common use of AI
+## Column 1
+```{r} 
+uncleaned_gov_intended_use_AI_df <-
+  separated_ai_transportation_joined_df |>
+  summarize(
+    count = n(),
+    use_case= paste(Topic.Area, Bureau)
+  )
+
+gov_use_case_AI_df <-
+  uncleaned_gov_intended_use_AI_df |>
+  mutate(
+  use_case = str_remove_all(use_case, "NA")
+  )
+
+graph_gov_use_case_AI <-
+  ggplot(data = gov_use_case_AI_df) +
+    geom_col(
+      mapping = aes(
+        x = use_case, 
+        y = count,
+        color = use_case,
+        width = 1)
+    ) +
+    labs(
+      title = "How Many of Each Type of AI Use Cases in Government Agencies ", # plot title
+      x = "AI Use Case Type", # x-axis label
+      y = "Count", # y-axis label
+      color = "AI Use Case Type" # Legend label for the "color" property
+    ) +
+  theme(axis.text.x = element_blank())
+
+graph_gov_use_case_AI
+```
+
+**What is the most common use of AI in government agencies?** \
+
+To solve this question, we made a new column in the combined data frame that put together the 'use_case' columns from both of the original data frames. For the AI agriculture data frame, we used the column 'Topic.Area,' and for transportation, we used the 'Bureau' column. We chose to use the columns 'Topic.Area' and 'Bureau' because they best represented that department's intended usage of AI in supporting their projects. As all the entities in the 'Bureau' column are abbreviations, we attached a link to the department of transportation website that explains what each abbreviation stands for. 
+
+https://www.transportation.gov/administrations
+
+Since we simply pasted the two columns together, each cell had 'NA' as part of its values. This resulted because each cell wouldn’t have a value for the column from the other data frame. To remove the NA, we used 'str_remove_all'. As shown, the most common use of AI was for Internal Agency Support and for the Federal Aviation Administration's Air Traffic Organization. 
+
+
+# Timeline of AI use between agencies
+## Column 1
+```{r}
+library(lubridate)
+library(plotly)
+ai_date_df <- separated_ai_transportation_joined_df |>
+  mutate(
+    date = coalesce(
+      mdy(new_date),  
+      ymd(clean_date)   
+    )
+  )
+
+# line graph version
+count_ai_by_date_df <-
+  ai_date_df |>
+  group_by(date) |>
+  summarize(
+    count = n(),
+    dataframe
+  )
+
+line_graph_count_ai_by_date_df <-
+  ggplot(data = count_ai_by_date_df) +
+    geom_line(
+      mapping = aes(
+        x = date,
+        y = count,
+        color = dataframe
+        )
+    ) +
+    labs(
+      title = "Timeline of the Number of Government AI projects from each Department",
+      x = "Date by Month", 
+      y = "Amount") 
+ggplotly(line_graph_count_ai_by_date_df)
+
+
+# histogram version 
+ggplot(data = ai_date_df) +
+  geom_histogram(
+    binwidth = 100,
+    mapping = aes(
+      x = date,
+      fill=dataframe
+      )
+  ) +
+  labs(
+    title = "Timeline of the Number of Government AI projects from each Department",
+    x = "Date by Month",
+    y = "Amount")
+
+```
+
+**Which government agency has been operating AI projects for longer?** 
+
+To solve this question, we cleaned the dates into a date format, and then we used coalesce to combine the 'Date.Initiated' columns from the two original data frames into the column 'date' for a new data frame. This step was necessary in order to be able to use the date values as our x-value, which recorded the timeline of AI usage in these two government sectors. From what is observable on the graph, the Transportation Department has been using AI in its projects longer, but the department of Agriculture has used more AI in a shorter time period. Future research could analyze why there was such a spike in AI use in the Agriculture Department as well as why they stopped using AI.
+
+# Coding Notes/Tool Requirements
+
+## Coding Notes {height = 30%}
+**Negative selection:** \
+select(-columnName) \
+**The problem:** We are keeping most columns of the two datasets and only removing a few columns, but selecting all of them would require a large chunk of code dedicated to listing all the columns. By using negative select we can just choose which columns we don’t want, and save the rest. \
+**How it was learned:** We learned how to use the tool by searching up on Google if there was a way to “unselect columns in R while keeping the rest” and found this function. After looking at some examples, we then tried using the function with our dataset.
+
+**Conditional set for a single column mutation:** \
+mutate(columnName = case_when(condition1 ~ result, condition2 ~ result) \
+**The problem:** We wanted to mutate a new column into a dataset but didn’t know how to make it so that the result would change depending on the data yet remain in a singular column. By using case_when, you create a set of conditionals for a single column, and you can add as many conditionals inside for different results. \
+**How it was learned:** We learned how to use the tool by searching up on Google if there was a way to “unselect columns in r while keeping the rest” and found this function. After looking at some examples, we then tried using the function with our dataset.
+
+**Combing datasets without merging (no shared key using join_by):** \
+variableName <- bind_rows(dataframe1, dataframe2) \
+**The problem:** We wanted to combine the two datasets together but keep the rows separated since merging them would mix some of the data in a way that would become difficult to analyze. However, if we used join_by joining, it would use a shared key to overlap the rows. By using bind rows, it only combines columns from both and then throws the data in unchanged. \
+**How it was learned:** We learned how to use the tool by searching up on Google if there was a way to “join two dataframes while keeping rows separate for r” and found this function. After looking at some examples, we then tried using the function with our dataset.
+
+**Remove axis tick labels:** \
+theme(axis.text.x = element_blank()) \
+**The problem:** The axis of one of our graphs for the visualizations was what the category the AI was used for. However, there were many categories and a lot of them had long names. This made the axis tick labels very cramped and some of the text overlapped with each other, making it difficult to read. To solve this, we decided to remove the ticks all together since it already showed a colored legend on the side. \
+**How it was learned:**  We learned how to use the tool by searching up on Google if there was a way to “remove the bottom axis ticks for a column graph in r” and found this function. After looking at some examples, we then tried using the function with our dataset.
+
+**New library - Lubridate:** \
+Lubridate \
+**The problem:** This package was added to help clean the date data and make it ready to graph. We were unable to get the dates into one clean format that the histogram would understand. \
+**How it was learned:** We learned how to use the tool by searching on google how to format dates for histograms in r. 
+
+# Conclusion
+## paragraph 1
+Through observing super intelligence use cases within the Department of Transportation and the Department of Agriculture, we were able to form a more complete picture of how artificial intelligence is being used and developed by the government. We found that the Department of Agriculture outnumbers the Department of Transportation in number of projects, both developed and total. While graphing, we discovered that aside from deployed and pre-deployed, there was a category called “pilot”, which must have come from the agriculture set, as it would otherwise have been altered in our data cleaning before the join. We noticed “mission enabling” was the most used purpose for AI within the agencies we studied. Science and space and FAAANG are also highly used. The agency that began using AI first was the Department of Transportation. The USDOT was also more consistent with its AI use over time, as the Department of Agriculture spiked around 2020, and has not had notable AI use in recent years.
+	
+Since our data only looks at two departments, we cannot make a generalization of the super intelligence use of the entire federal government. While this may provide a frame of reference of the rest of the government’s AI use, we have no way to know if these agencies’ use is normal, or if they are outliers. Our join key may have also simplified the data, as the USDA had more specific information about the super intelligences’ stages of development; however, this was the ideal way to join the data, as the development columns were the most similar. In the future, information about the federal government’s use as a whole would more wholly answer our question about the role of artificial intelligence in the government.
+
